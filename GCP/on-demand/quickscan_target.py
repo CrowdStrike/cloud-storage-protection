@@ -78,13 +78,19 @@ ERROR HANDLING:
 
 ===== USAGE EXAMPLE =========================================================================
 
-python3 quickscan_target.py -p PROJECT_ID -t gs://BUCKET_NAME -k API_KEY -s API_SECRET [-b BATCH_SIZE] [-w WORKERS] [-d CHECK_DELAY] [-l LOG_LEVEL]
+python3 quickscan_target.py -p PROJECT_ID -t gs://BUCKET_NAME [-b BATCH_SIZE] [-w WORKERS] [-d CHECK_DELAY] [-l LOG_LEVEL]
+
+Credentials can be supplied via environment variables (preferred) or CLI flags.
+Using environment variables avoids credential exposure in process listings (ps aux).
+
+export FALCON_CLIENT_ID=API_KEY
+export FALCON_CLIENT_SECRET=API_SECRET
 
 Example scenarios:
-1. Process 1500 files in batches of 500 using 10 workers:
-   python3 quickscan_target.py -p PROJECT_ID -t gs://BUCKET_NAME -k API_KEY -s API_SECRET -b 500 -w 10
+1. Process 1500 files in batches of 500 using 10 workers (env var credentials):
+   FALCON_CLIENT_ID=API_KEY FALCON_CLIENT_SECRET=API_SECRET python3 quickscan_target.py -p PROJECT_ID -t gs://BUCKET_NAME -b 500 -w 10
 
-2. Default processing (1000 file batches, 10 workers):
+2. Default processing using CLI flags (credentials visible in process list):
    python3 quickscan_target.py -p PROJECT_ID -t gs://BUCKET_NAME -k API_KEY -s API_SECRET
 """
 
@@ -133,8 +139,13 @@ class Configuration:  # pylint: disable=R0902
         else:
             self.target_dir = args.target
             self.bucket = False
-        self.falcon_client_id = args.key
-        self.falcon_client_secret = args.secret
+        self.falcon_client_id = args.key or os.environ.get("FALCON_CLIENT_ID")
+        self.falcon_client_secret = args.secret or os.environ.get("FALCON_CLIENT_SECRET")
+        if not self.falcon_client_id or not self.falcon_client_secret:
+            raise SystemExit(
+                "CrowdStrike API credentials must be provided via -k/-s flags "
+                "or FALCON_CLIENT_ID/FALCON_CLIENT_SECRET environment variables"
+            )
 
 
 class QuickScanApp:
@@ -451,14 +462,14 @@ def parse_command_line():
         required=True,
     )
     parser.add_argument(
-        "-k", "--key", dest="key", help="CrowdStrike Falcon API KEY", required=True
+        "-k", "--key", dest="key", help="CrowdStrike Falcon API KEY. Prefer FALCON_CLIENT_ID env var to avoid process-list exposure.", required=False
     )
     parser.add_argument(
         "-s",
         "--secret",
         dest="secret",
-        help="CrowdStrike Falcon API SECRET",
-        required=True,
+        help="CrowdStrike Falcon API SECRET. Prefer FALCON_CLIENT_SECRET env var to avoid process-list exposure.",
+        required=False,
     )
     return parser.parse_args()
 
