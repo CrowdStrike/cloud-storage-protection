@@ -85,7 +85,7 @@ download_malicious_examples() {
 
     success=0
     for ((retry_count = 0; retry_count < max_retries; retry_count++)); do
-        python3 malqueryinator.py -v ryuk -t wide -f malicious.zip -e 3 -k "${fid}" -s "${fsecret}"
+        FALCON_CLIENT_ID="${fid}" FALCON_CLIENT_SECRET="${fsecret}" python3 malqueryinator.py -v ryuk -t wide -f malicious.zip -e 3
         ret=$?
         if [ $ret == 0 ]; then
             echo "Malicious files were succesfully downloaded."

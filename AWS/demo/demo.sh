@@ -63,7 +63,7 @@ then
     echo "Getting malicious example files..."
     wget -O malqueryinator.py https://raw.githubusercontent.com/CrowdStrike/falconpy/main/samples/malquery/malqueryinator.py
     python3 -m pip install urllib3==1.26.15 crowdstrike-falconpy
-    python3 malqueryinator.py -v ryuk -t wide -f malicious.zip -e 3 -k $FID -s $FSECRET
+    FALCON_CLIENT_ID=$FID FALCON_CLIENT_SECRET=$FSECRET python3 malqueryinator.py -v ryuk -t wide -f malicious.zip -e 3
     unzip -d $TESTS -P infected malicious.zip
     C=0
     for f in $(ls $TESTS --hide=**.*)
