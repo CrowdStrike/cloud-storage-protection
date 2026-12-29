@@ -35,7 +35,9 @@ cs_cloud() {
     case "${cs_falcon_cloud}" in
     us-1) echo "api.crowdstrike.com" ;;
     us-2) echo "api.us-2.crowdstrike.com" ;;
+    us-3) echo "api.us-3.crowdstrike.com" ;;
     eu-1) echo "api.eu-1.crowdstrike.com" ;;
+    sa-1) echo "api.sa-1.crowdstrike.com" ;;
     us-gov-1) echo "api.laggar.gcw.crowdstrike.com" ;;
     *) die "Unrecognized Falcon Cloud: ${cs_falcon_cloud}" ;;
     esac

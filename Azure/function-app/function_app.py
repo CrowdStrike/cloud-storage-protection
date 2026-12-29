@@ -9,6 +9,7 @@ Creation date: 05.27.24 - gax.theodorio@CrowdStrike
 
 import io
 import os
+import re
 import time
 import json
 import logging
@@ -25,8 +26,16 @@ MAX_FILE_SIZE = 256 * 1024 * 1024
 # Mitigate threats?
 MITIGATE = bool(json.loads(os.environ.get("MITIGATE_THREATS", "TRUE").lower()))
 
-# Base URL
-BASE_URL = os.environ.get("BASE_URL", "https://api.crowdstrike.com")
+# Base URL (must be an HTTPS CrowdStrike API host so credentials can't be sent elsewhere)
+BASE_URL = os.environ.get("BASE_URL", "https://api.crowdstrike.com").strip().rstrip("/").lower()
+if "://" not in BASE_URL:
+    BASE_URL = f"https://{BASE_URL}"
+_host = BASE_URL.removeprefix("https://")
+if not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)*\.crowdstrike\.(com|mil)", _host):
+    raise SystemExit(
+        "BASE_URL must be an https:// CrowdStrike API host (*.crowdstrike.com or *.crowdstrike.mil)"
+    )
+BASE_URL = f"https://{_host}"
 
 # Grab our Falcon API creds from the environment if they exist
 try:
