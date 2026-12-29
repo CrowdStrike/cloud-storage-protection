@@ -176,6 +176,8 @@ cython_debug/
 .terraform.tfstate.lock.info
 terraform.tfstate
 terraform.tfstate.backup
+*.tfvars
+*.tfvars.json
 
 # Azure Function App
 function_app.zip

@@ -18,7 +18,6 @@ All of the necessary resources for using this solution to protect an Azure Stora
 + `quick_scan_storage_account.tf` - The storage storage account and container that will be used by the demo to upload the sample files.
 + `resource_group.tf` - Resource group to contain all the resources that will be deployed for the demo.
 + `storage_account.tf` - Storage account for the Function App logs.
-+ `terraform.tfvars` - Variable values.
 + `variables.tf` - User customizable values used by the integration and demonstrations.
 
 > Please note: If you use the `demo.sh` helper script provided in the root folder for this integration, you should not need to modify these files.
@@ -241,7 +240,7 @@ Finally, you'll learn more about customizing this demonstration (if applicable)
 
 ## Customize Demonstration
 
-In the event that you would like to re-run this demonstration and use different values: Edit the terraform.tfvars file in the `/demo` directory
+In the event that you would like to re-run this demonstration and use different values: Create a `terraform.tfvars` file in the `/demo` directory to override the defaults in `variables.tf`. Terraform variable files are git-ignored so local values (including credentials) are never committed.
 
 ---
 Congratulations on completing this demonstration!
