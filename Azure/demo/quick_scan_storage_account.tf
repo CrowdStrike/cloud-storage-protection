@@ -4,6 +4,7 @@ resource "azurerm_storage_account" "quick_scan_storage_account" {
   location = var.location
   account_tier = "Standard"
   account_replication_type = "LRS"
+  min_tls_version = "TLS1_2"
 }
 
 resource "azurerm_storage_container" "quick_scan_storage_container" {
