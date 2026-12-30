@@ -38,7 +38,7 @@ import google.cloud.logging
 from google.cloud import storage
 
 # FalconPy SDK - Auth, QuickScan Pro
-from falconpy import QuickScanPro, APIHarnessV2  # pylint: disable=E0401
+from falconpy import QuickScanPro, APIHarnessV2, confirm_base_url  # pylint: disable=E0401
 
 # Maximum file size for scan (256mb)
 MAX_FILE_SIZE = 256 * 1024 * 1024
@@ -56,14 +56,13 @@ gcs = storage.Client()
 # Mitigate threats?
 MITIGATE = bool(json.loads(os.environ.get("MITIGATE_THREATS", "TRUE").lower()))
 
-# Base URL (must be an HTTPS CrowdStrike API host so credentials can't be sent elsewhere)
-BASE_URL = os.environ.get("BASE_URL", "https://api.crowdstrike.com").strip().rstrip("/").lower()
-if "://" not in BASE_URL:
-    BASE_URL = f"https://{BASE_URL}"
+# Base URL: let FalconPy resolve cloud names (e.g. "us-1") and hosts, then make
+# sure the result is an HTTPS CrowdStrike API host so credentials can't be sent elsewhere
+BASE_URL = confirm_base_url(os.environ.get("BASE_URL", "https://api.crowdstrike.com").strip()).lower()
 _host = BASE_URL.removeprefix("https://")
 if not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)*\.crowdstrike\.(com|mil)", _host):
     raise SystemExit(
-        "BASE_URL must be an https:// CrowdStrike API host (*.crowdstrike.com or *.crowdstrike.mil)"
+        "BASE_URL must be a Falcon cloud name (e.g. us-1) or an https:// CrowdStrike API host"
     )
 BASE_URL = f"https://{_host}"
 
