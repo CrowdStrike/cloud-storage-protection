@@ -23,6 +23,14 @@ app = func.FunctionApp()
 MAX_FILE_SIZE = 256 * 1024 * 1024
 
 
+def api_errors(response: dict) -> str:
+    """Summarize an API error response without logging headers or the full body."""
+    body = response.get("body") or {}
+    messages = "; ".join(str(e.get("message", e) if isinstance(e, dict) else e) for e in body.get("errors") or [])
+    trace_id = (body.get("meta") or {}).get("trace_id", "n/a")
+    return f"HTTP {response.get('status_code')}: {messages or 'no error message'} (trace_id: {trace_id})"
+
+
 # Mitigate threats?
 MITIGATE = bool(json.loads(os.environ.get("MITIGATE_THREATS", "TRUE").lower()))
 
@@ -82,7 +90,7 @@ def container_protection(client: blob.BlobClient):
             data={"scan": False},
         )
         if response["status_code"] > 201:
-            logging.warning(str(response))
+            logging.warning("Upload failed: %s", api_errors(response))
             error_msg = (
                 f"Error uploading object {file_name} from "
                 f"bucket {container} to QuickScan Pro. "

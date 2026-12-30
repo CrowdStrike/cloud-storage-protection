@@ -110,6 +110,14 @@ MAX_POLL_SECONDS = 600
 # Consecutive polling errors before giving up on a batch
 MAX_POLL_ERRORS = 5
 
+
+def api_errors(response: dict) -> str:
+    """Summarize an API error response without logging headers or the full body."""
+    body = response.get("body") or {}
+    messages = "; ".join(str(e.get("message", e) if isinstance(e, dict) else e) for e in body.get("errors") or [])
+    trace_id = (body.get("meta") or {}).get("trace_id", "n/a")
+    return f"HTTP {response.get('status_code')}: {messages or 'no error message'} (trace_id: {trace_id})"
+
 logging.getLogger("azure.core.pipeline.policies.http_logging_policy").setLevel(
     logging.WARNING
 )
@@ -407,7 +415,7 @@ class QuickScanApp:
 
             if response["status_code"] >= 300:
                 errors += 1
-                self.logger.warning("Error polling scan results: %s", response)
+                self.logger.warning("Error polling scan results: %s", api_errors(response))
                 if errors >= MAX_POLL_ERRORS:
                     self.logger.error(
                         "Giving up after %d consecutive polling errors", errors
@@ -438,7 +446,7 @@ class QuickScanApp:
         response = self.scanner.delete_file(ids=sha256_list)
 
         if response["status_code"] >= 300:
-            self.logger.warning("Error during batch cleanup: %s", response)
+            self.logger.warning("Error during batch cleanup: %s", api_errors(response))
         else:
             self.logger.info("Batch cleanup complete")
 
