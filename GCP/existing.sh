@@ -56,9 +56,8 @@ handle_up() {
         terraform -chdir=existing init
     fi
 
-    terraform -chdir=existing apply -compact-warnings \
-        --var "falcon_client_id=${fid}" \
-        --var "falcon_client_secret=${fsecret}" \
+    TF_VAR_falcon_client_id="${fid}" TF_VAR_falcon_client_secret="${fsecret}" \
+        terraform -chdir=existing apply -compact-warnings \
         --var "project_id=${project_id}" \
         --var "base_url=$(cs_cloud)" \
         --var "bucket_name=${bucket_name}" \

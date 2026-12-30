@@ -39,9 +39,9 @@ then
     if ! [ -f demo/.terraform.lock.hcl ]; then
         terraform init
     fi
-	terraform apply -compact-warnings --var falcon_client_id=$FID \
-		--var falcon_client_secret=$FSECRET --var unique_id=$UNIQUE \
-        --var env_alias=$ALIAS --auto-approve
+	TF_VAR_falcon_client_id="$FID" TF_VAR_falcon_client_secret="$FSECRET" \
+		terraform apply -compact-warnings --var "unique_id=$UNIQUE" \
+        --var "env_alias=$ALIAS" --auto-approve
     echo -e "$RD\nPausing for 60 seconds to allow configuration to settle.$NC"
     echo "Setting up..."
     TESTS="/home/cloudshell-user/cloud-storage-protection/AWS/demo/testfiles"
@@ -63,7 +63,7 @@ then
     echo "Getting malicious example files..."
     wget -O malqueryinator.py https://raw.githubusercontent.com/CrowdStrike/falconpy/main/samples/malquery/malqueryinator.py
     python3 -m pip install urllib3==1.26.15 crowdstrike-falconpy
-    FALCON_CLIENT_ID=$FID FALCON_CLIENT_SECRET=$FSECRET python3 malqueryinator.py -v ryuk -t wide -f malicious.zip -e 3
+    FALCON_CLIENT_ID="$FID" FALCON_CLIENT_SECRET="$FSECRET" python3 malqueryinator.py -v ryuk -t wide -f malicious.zip -e 3
     unzip -d $TESTS -P infected malicious.zip
     C=0
     for f in "$TESTS"/*

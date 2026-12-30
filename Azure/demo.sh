@@ -63,9 +63,8 @@ handle_up() {
         terraform -chdir=demo init
     fi
 
-    if ! terraform -chdir=demo apply -compact-warnings \
-        --var "falcon_client_id=${fid}" \
-        --var "falcon_client_secret=${fsecret}" \
+    if ! TF_VAR_falcon_client_id="${fid}" TF_VAR_falcon_client_secret="${fsecret}" \
+        terraform -chdir=demo apply -compact-warnings \
         --var "base_url=$(cs_cloud)" \
         --auto-approve; then
             die "Terraform apply failed. Please check the error messages above."

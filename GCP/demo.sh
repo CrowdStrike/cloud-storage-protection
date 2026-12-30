@@ -51,9 +51,9 @@ then
         terraform -chdir=demo init
     fi
     # Apply Terraform
-	terraform -chdir=demo apply -compact-warnings --var falcon_client_id=$FID \
-        --var falcon_client_secret=$FSECRET --var project_id=$PROJECT_ID \
-        --var base_url=$(cs_cloud) --auto-approve
+	TF_VAR_falcon_client_id="$FID" TF_VAR_falcon_client_secret="$FSECRET" \
+        terraform -chdir=demo apply -compact-warnings --var "project_id=$PROJECT_ID" \
+        --var "base_url=$(cs_cloud)" --auto-approve
     echo -e "$GRN\nPausing for 30 seconds to allow configuration to settle.$NC"
     sleep 30
     configure_cloud_shell "demo"
@@ -64,7 +64,7 @@ then
     # Destroy Terraform
     success=1
     while [ $success -ne 0 ]; do
-        terraform -chdir=demo destroy -compact-warnings --var project_id=$PROJECT_ID --auto-approve
+        terraform -chdir=demo destroy -compact-warnings --var "project_id=$PROJECT_ID" --auto-approve
         success=$?
         if [ $success -ne 0 ]; then
             echo -e "$RD\nTerraform destroy failed. Retrying in 5 seconds.$NC"
