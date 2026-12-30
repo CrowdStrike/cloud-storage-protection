@@ -39,15 +39,15 @@ then
     if ! [ -f .terraform.lock.hcl ]; then
         terraform init
     fi
-	terraform apply -compact-warnings --var falcon_client_id=$FID \
-		--var falcon_client_secret=$FSECRET --var bucket_name=$BUCKET_NAME --auto-approve
+	TF_VAR_falcon_client_id="$FID" TF_VAR_falcon_client_secret="$FSECRET" \
+		terraform apply -compact-warnings --var "bucket_name=$BUCKET_NAME" --auto-approve
     all_done
 	exit 0
 fi
 if [[ "$MODE" == "remove" ]]
 then
     read -p "Bucket name: " BUCKET_NAME
-	terraform destroy -compact-warnings --var bucket_name=$BUCKET_NAME --auto-approve
+	terraform destroy -compact-warnings --var "bucket_name=$BUCKET_NAME" --auto-approve
     env_destroyed
 	exit 0
 fi

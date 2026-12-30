@@ -9,6 +9,7 @@ Creation date: 05.27.24 - gax.theodorio@CrowdStrike
 
 import io
 import os
+import re
 import time
 import json
 import logging
@@ -22,11 +23,27 @@ app = func.FunctionApp()
 MAX_FILE_SIZE = 256 * 1024 * 1024
 
 
+def api_errors(response: dict) -> str:
+    """Summarize an API error response without logging headers or the full body."""
+    body = response.get("body") or {}
+    messages = "; ".join(str(e.get("message", e) if isinstance(e, dict) else e) for e in body.get("errors") or [])
+    trace_id = (body.get("meta") or {}).get("trace_id", "n/a")
+    return f"HTTP {response.get('status_code')}: {messages or 'no error message'} (trace_id: {trace_id})"
+
+
 # Mitigate threats?
 MITIGATE = bool(json.loads(os.environ.get("MITIGATE_THREATS", "TRUE").lower()))
 
-# Base URL
-BASE_URL = os.environ.get("BASE_URL", "https://api.crowdstrike.com")
+# Base URL (must be an HTTPS CrowdStrike API host so credentials can't be sent elsewhere)
+BASE_URL = os.environ.get("BASE_URL", "https://api.crowdstrike.com").strip().rstrip("/").lower()
+if "://" not in BASE_URL:
+    BASE_URL = f"https://{BASE_URL}"
+_host = BASE_URL.removeprefix("https://")
+if not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)*\.crowdstrike\.(com|mil)", _host):
+    raise SystemExit(
+        "BASE_URL must be an https:// CrowdStrike API host (*.crowdstrike.com or *.crowdstrike.mil)"
+    )
+BASE_URL = f"https://{_host}"
 
 # Grab our Falcon API creds from the environment if they exist
 try:
@@ -73,7 +90,7 @@ def container_protection(client: blob.BlobClient):
             data={"scan": False},
         )
         if response["status_code"] > 201:
-            logging.warning(str(response))
+            logging.warning("Upload failed: %s", api_errors(response))
             error_msg = (
                 f"Error uploading object {file_name} from "
                 f"bucket {container} to QuickScan Pro. "

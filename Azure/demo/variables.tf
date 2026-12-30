@@ -1,6 +1,7 @@
 variable "project" {
   type = string
   description = "Project name"
+  default     = "qsdemo"
 }
 
 variable "resource_group_name" {
@@ -12,6 +13,7 @@ variable "resource_group_name" {
 variable "location" {
   type = string
   description = "Azure region to deploy module to"
+  default     = "East US"
 }
 
 variable "falcon_client_id" {

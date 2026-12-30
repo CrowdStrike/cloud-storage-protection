@@ -47,7 +47,9 @@ cs_cloud() {
     case "${cs_falcon_cloud}" in
         us-1)      echo "api.crowdstrike.com";;
         us-2)      echo "api.us-2.crowdstrike.com";;
+        us-3)      echo "api.us-3.crowdstrike.com";;
         eu-1)      echo "api.eu-1.crowdstrike.com";;
+        sa-1)      echo "api.sa-1.crowdstrike.com";;
         us-gov-1)  echo "api.laggar.gcw.crowdstrike.com";;
         *)         die "Unrecognized Falcon Cloud: ${cs_falcon_cloud}";;
     esac
@@ -133,10 +135,11 @@ configure_cloud_shell() {
     download_malicious_examples
     unzip -d "$TESTS" -P infected malicious.zip
     C=0
-    # shellcheck disable=SC2045
-    for f in $(ls "$TESTS" --hide=**.*); do
+    for f in "$TESTS"/*; do
+        # Only rename the extracted samples (files without an extension)
+        [[ -f "$f" && "$(basename "$f")" != *.* ]] || continue
         ((C = C + 1))
-        mv "$TESTS"/"$f" "$TESTS"/malicious$C.bin
+        mv "$f" "$TESTS/malicious$C.bin"
     done
     rm malicious.zip
     rm malqueryinator.py

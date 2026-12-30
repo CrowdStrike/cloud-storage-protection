@@ -28,10 +28,12 @@ python3 -m pip install urllib3==1.26.15 crowdstrike-falconpy
 FALCON_CLIENT_ID=$CLIENT_ID FALCON_CLIENT_SECRET=$SECRET python3 malqueryinator.py -v ryuk -t wide -f malicious.zip -e 3
 unzip -d $TESTS -P infected malicious.zip
 C=0
-for f in $(ls $TESTS --hide=**.*)
+for f in "$TESTS"/*
 do
+    # Only rename the extracted samples (files without an extension)
+    [[ -f "$f" && "$(basename "$f")" != *.* ]] || continue
     ((C=C+1))
-    mv $TESTS/$f $TESTS/malicious$C.bin
+    mv "$f" "$TESTS/malicious$C.bin"
 done
 chown -R ec2-user:ec2-user $TESTS
 rm malicious.zip

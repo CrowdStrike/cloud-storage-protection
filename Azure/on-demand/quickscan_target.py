@@ -103,6 +103,21 @@ from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobServiceClient
 from falconpy import APIHarnessV2, QuickScanPro
 
+# Minimum delay (seconds) between scan result checks
+MIN_SCAN_DELAY = 1
+# Maximum time (seconds) to wait for a batch of scans to finish
+MAX_POLL_SECONDS = 600
+# Consecutive polling errors before giving up on a batch
+MAX_POLL_ERRORS = 5
+
+
+def api_errors(response: dict) -> str:
+    """Summarize an API error response without logging headers or the full body."""
+    body = response.get("body") or {}
+    messages = "; ".join(str(e.get("message", e) if isinstance(e, dict) else e) for e in body.get("errors") or [])
+    trace_id = (body.get("meta") or {}).get("trace_id", "n/a")
+    return f"HTTP {response.get('status_code')}: {messages or 'no error message'} (trace_id: {trace_id})"
+
 logging.getLogger("azure.core.pipeline.policies.http_logging_policy").setLevel(
     logging.WARNING
 )
@@ -131,7 +146,7 @@ class Configuration:  # pylint: disable=R0902
         self.scan_delay = 3
         if args.check_delay:
             try:
-                self.scan_delay = int(args.check_delay)
+                self.scan_delay = max(MIN_SCAN_DELAY, int(args.check_delay))
             except ValueError:
                 pass
         if "blob.core.windows" in args.target and "https://" in args.target:
@@ -301,7 +316,11 @@ class QuickScanApp:
             self.logger.info("Phase 2: Polling for scan results...")
             scan_ids = [item["scan_id"] for item in uploaded]
             results = self.poll_batch_results(scan_ids)
-            self.logger.info("Phase 2 complete: All scan results received")
+            self.logger.info(
+                "Phase 2 complete: %d/%d scan results received",
+                len(results),
+                len(scan_ids),
+            )
 
             # Phase 3: Report results and batch cleanup
             self.logger.info("Phase 3: Reporting results and cleaning up...")
@@ -314,6 +333,8 @@ class QuickScanApp:
                         "sha256": item["sha256"],
                         "results": scan_result,
                     })
+                elif item["scan_id"] not in results:
+                    self.logger.warning("No scan result for %s", item["full_path"])
 
             # Batch cleanup - delete all files in one API call
             sha256_list = [item["sha256"] for item in uploaded]
@@ -377,15 +398,32 @@ class QuickScanApp:
         """Poll for results of multiple scans using batch API calls."""
         results = {}
         pending = set(scan_ids)
+        deadline = time.monotonic() + MAX_POLL_SECONDS
+        errors = 0
 
         while pending:
+            if time.monotonic() > deadline:
+                self.logger.error(
+                    "Timed out after %d seconds waiting for %d scans",
+                    MAX_POLL_SECONDS,
+                    len(pending),
+                )
+                break
+
             # Single API call for all pending scans
             response = self.scanner.get_scan_result(ids=list(pending))
 
             if response["status_code"] >= 300:
-                self.logger.warning("Error polling scan results: %s", response)
+                errors += 1
+                self.logger.warning("Error polling scan results: %s", api_errors(response))
+                if errors >= MAX_POLL_ERRORS:
+                    self.logger.error(
+                        "Giving up after %d consecutive polling errors", errors
+                    )
+                    break
                 time.sleep(self.config.scan_delay)
                 continue
+            errors = 0
 
             for resource in response["body"].get("resources", []):
                 scan_id = resource["id"]
@@ -408,7 +446,7 @@ class QuickScanApp:
         response = self.scanner.delete_file(ids=sha256_list)
 
         if response["status_code"] >= 300:
-            self.logger.warning("Error during batch cleanup: %s", response)
+            self.logger.warning("Error during batch cleanup: %s", api_errors(response))
         else:
             self.logger.info("Batch cleanup complete")
 
@@ -447,7 +485,7 @@ def parse_command_line():
         "-d",
         "--check-delay",
         dest="check_delay",
-        help="Delay between checks for scan results",
+        help="Delay in seconds between checks for scan results (minimum 1, default 3)",
         required=False,
     )
     parser.add_argument(

@@ -60,9 +60,8 @@ handle_up() {
         terraform -chdir=existing init
     fi
 
-    terraform -chdir=existing apply -compact-warnings \
-        --var "falcon_client_id=${fid}" \
-        --var "falcon_client_secret=${fsecret}" \
+    TF_VAR_falcon_client_id="${fid}" TF_VAR_falcon_client_secret="${fsecret}" \
+        terraform -chdir=existing apply -compact-warnings \
         --var "quick_scan_storage_account_name=${storage_account_name}" \
         --var "quick_scan_storage_account_container_name=${container_name}" \
         --var "quick_scan_storage_account_resource_group=${resource_group}" \
