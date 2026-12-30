@@ -103,6 +103,9 @@ from logging.handlers import RotatingFileHandler
 from google.cloud import storage
 from falconpy import APIHarnessV2, QuickScanPro
 
+# Minimum delay (seconds) between scan result checks
+MIN_SCAN_DELAY = 1
+
 
 class Configuration:  # pylint: disable=R0902
     """Class to hold our running configuration."""
@@ -127,7 +130,7 @@ class Configuration:  # pylint: disable=R0902
         self.scan_delay = 3
         if args.check_delay:
             try:
-                self.scan_delay = int(args.check_delay)
+                self.scan_delay = max(MIN_SCAN_DELAY, int(args.check_delay))
             except ValueError:
                 pass
         self.project = None
@@ -430,7 +433,7 @@ def parse_command_line():
         "-d",
         "--check-delay",
         dest="check_delay",
-        help="Delay between checks for scan results",
+        help="Delay in seconds between checks for scan results (minimum 1, default 3)",
         required=False,
     )
     parser.add_argument(
