@@ -66,10 +66,12 @@ then
     FALCON_CLIENT_ID=$FID FALCON_CLIENT_SECRET=$FSECRET python3 malqueryinator.py -v ryuk -t wide -f malicious.zip -e 3
     unzip -d $TESTS -P infected malicious.zip
     C=0
-    for f in $(ls $TESTS --hide=**.*)
+    for f in "$TESTS"/*
     do
+        # Only rename the extracted samples (files without an extension)
+        [[ -f "$f" && "$(basename "$f")" != *.* ]] || continue
         ((C=C+1))
-        mv $TESTS/$f $TESTS/malicious$C.bin
+        mv "$f" "$TESTS/malicious$C.bin"
     done
     chown -R cloudshell-user:cloudshell-user $TESTS
     rm malicious.zip

@@ -135,10 +135,11 @@ configure_cloud_shell() {
     download_malicious_examples
     unzip -d "$TESTS" -P infected malicious.zip
     C=0
-    # shellcheck disable=SC2045
-    for f in $(ls "$TESTS" --hide=**.*); do
+    for f in "$TESTS"/*; do
+        # Only rename the extracted samples (files without an extension)
+        [[ -f "$f" && "$(basename "$f")" != *.* ]] || continue
         ((C = C + 1))
-        mv "$TESTS"/"$f" "$TESTS"/malicious$C.bin
+        mv "$f" "$TESTS/malicious$C.bin"
     done
     rm malicious.zip
     rm malqueryinator.py
